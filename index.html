@@ -120,6 +120,7 @@ textarea.f{min-height:120px;resize:vertical;display:block}
 .add{margin-top:10px;min-height:40px;padding:0 14px;border:1px dashed var(--g2);background:transparent;color:var(--g2);border-radius:6px;font-weight:600;cursor:pointer}
 .skip{opacity:.45;pointer-events:none}
 .hide{display:none!important}
+.flag legend,.flag legend em,.flag .opt span{color:#c62828}
 .ms{display:flex;flex-wrap:wrap;gap:4px 14px;padding:4px 2px}
 .mo{display:flex;gap:6px;align-items:center;min-height:32px;cursor:pointer;font-size:15px}
 .mo input{width:18px;height:18px;margin:0;accent-color:var(--g)}
@@ -165,7 +166,7 @@ const S=[
  {q:"C3",t:"Archive and long-term preservation",type:"many",when:()=>!cloudOnly(),cond:"Skip if you rely on commercial cloud only (B1).",o:["We keep a long-term archive (10+ years)","We use tape or offline media","We have a written retention and archiving policy","None of these"]},
  {q:"C4",t:"Archive size",type:"kv",when:()=>!cloudOnly()&&!!st["C3.o0"],cond:"Answer only if you keep a long-term archive (C3).",rows:[["Archive size (TB)","num"],["Oldest data held (year)","num"]]},
  {q:"C5",t:"Backup and storage protection",type:"kv",rows:[["Are critical data backed up?","sel:Yes|Partly|No"],["Backup frequency","sel:Daily|Weekly|Monthly|Irregular|No backups"],["Where backups are kept","msel:Same room|Another building|Another city|Cloud|Abroad"],["Number of copies kept","sel:1|2|3 or more"],["Date of last successful restore test","date"],["Storage redundancy","msel:RAID|Replicated copies|Dual controllers|None"]]},
- {q:"C6",t:"Could your institution allocate storage to ECOSAT-1 data from existing capacity?",type:"one",when:()=>!cloudOnly(),cond:"Skip if you rely on commercial cloud only (B1).",o:["Yes, up to (TB):","Only with new investment","No"]}]},
+ {q:"C6",flag:1,t:"Could your institution allocate storage to ECOSAT-1 data from existing capacity?",type:"one",when:()=>!cloudOnly(),cond:"Skip if you rely on commercial cloud only (B1).",o:["Yes, up to (TB):","Only with new investment","No"]}]},
 {id:"D",t:"Computing capacity",lead:"Processing power available for satellite image processing, analytics and machine learning. Products must be processed within hours of reception, which needs dedicated or reliably reserved computing.",items:[
  {q:"D1",t:"Servers and clusters in operation",h:"One row per cluster or server group",type:"grid",n:3,when:()=>!cloudOnly(),cond:"Skip if you rely on commercial cloud only (B1).",cols:[["System"],["Purpose","sel:General IT|HPC|EO / GIS processing|AI / ML"],["Nodes","num"],["CPU cores","num"],["RAM (GB)","num"],["GPUs","num"],["Year installed","num"]]},
  {q:"D2",t:"Utilisation and availability",type:"kv",when:()=>!cloudOnly(),cond:"Skip if you rely on commercial cloud only (B1).",rows:[["Average utilisation of computing capacity (%)","num"],["Share that could be reserved for regional projects (%)","num"],["Peak performance of largest cluster (TFLOPS)","dec"],["Job scheduler or orchestration","sel:Slurm|PBS|Kubernetes|Other|None"]]},
@@ -232,7 +233,7 @@ const body=it=>{
   case"line":return ctl(it.q,"",0,it.t);
   }
 };
-$("#sections").innerHTML=S.map(s=>`<section class="card sec" id="sec-${s.id}"><h2><span class="l">${s.id==="J"?"✓":s.id}</span>${esc(s.t)}${s.conf?'<span class="conf">Confidential</span>':""}</h2>${s.lead?`<p class="lead">${esc(s.lead)}</p>`:""}${s.skip?`<label class="opt" style="margin-top:8px"><input type="checkbox" id="${s.id}.skip" name="${s.id}.skip" value="yes"><span>${esc(s.skip)}</span></label>`:""}<div id="body-${s.id}">${s.items.map(it=>`<fieldset class="q" id="q-${it.q}"><legend><em>${it.q}.</em>${esc(it.t)}${it.req?' <span class="req">*</span>':""}${it.h?` <span class="hint">(${esc(it.h)})</span>`:""}</legend>${body(it)}</fieldset>`).join("")}</div></section>`).join("");
+$("#sections").innerHTML=S.map(s=>`<section class="card sec" id="sec-${s.id}"><h2><span class="l">${s.id==="J"?"✓":s.id}</span>${esc(s.t)}${s.conf?'<span class="conf">Confidential</span>':""}</h2>${s.lead?`<p class="lead">${esc(s.lead)}</p>`:""}${s.skip?`<label class="opt" style="margin-top:8px"><input type="checkbox" id="${s.id}.skip" name="${s.id}.skip" value="yes"><span>${esc(s.skip)}</span></label>`:""}<div id="body-${s.id}">${s.items.map(it=>`<fieldset class="q${it.flag?" flag":""}" id="q-${it.q}"><legend><em>${it.q}.</em>${esc(it.t)}${it.req?' <span class="req">*</span>':""}${it.h?` <span class="hint">(${esc(it.h)})</span>`:""}</legend>${body(it)}</fieldset>`).join("")}</div></section>`).join("");
 $("#nav").innerHTML=S.map(s=>`<a href="#sec-${s.id}" id="n-${s.id}">${s.short||s.id}<i></i></a>`).join("");
 $("#dl").textContent=CONFIG.deadline;$("#to").textContent=CONFIG.sendTo;
 if(CONFIG.logo){$("#logo").innerHTML="";const im=new Image();im.src=CONFIG.logo;im.alt="ECOWAS Commission";$("#logo").append(im)}
@@ -287,7 +288,7 @@ const buildPdf=(blank)=>{BLANK=blank?1:0;
     if(!blank&&st[s.id+".skip"]){head("Not applicable: the institution does not handle EO or geospatial data.",9.5,[80,90,85]);continue}
     for(const it of s.items){
       if(!blank&&!vis(it))continue;
-      head(`${it.q}. ${it.t}`,10,G);
+      head(`${it.q}. ${it.t}`,10,it.flag?[198,40,40]:G);
       const note=t=>{doc.setFont("helvetica","italic");doc.setFontSize(8.5);doc.setTextColor(70);const l=doc.splitTextToSize(t,W-2*M);doc.text(l,M,y-2);y+=l.length*11+2;doc.setFont("helvetica","normal");doc.setTextColor(20)};
       if(blank&&it.cond)note(it.cond);
       if(it.type==="kv")tbl({body:(it.q==="J2"?[...it.rows,["Signature and institution stamp"]]:it.rows).map((r,i)=>[r[0],cell(`${it.q}.${i}`,r[1])]),columnStyles:{0:{cellWidth:200,fontStyle:"bold"}},styles:{fontSize:9,cellPadding:5,lineColor:[207,216,210],lineWidth:.5,textColor:20,minCellHeight:blank?22:0}});
